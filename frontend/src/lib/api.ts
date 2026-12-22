@@ -1,4 +1,10 @@
-const API_BASE = '/api/v1'
+const rawEnvUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim().replace(/\/+$/, '')
+const normalizedApiUrl = rawEnvUrl
+  ? /^https?:\/\//i.test(rawEnvUrl)
+    ? rawEnvUrl
+    : `https://${rawEnvUrl}`
+  : ''
+const API_BASE = normalizedApiUrl ? `${normalizedApiUrl}/api/v1` : '/api/v1'
 
 export function getToken(): string | null {
   return localStorage.getItem('datamend_token')

@@ -6,6 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import List
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -59,13 +60,26 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     AI_MODEL: str = ""
 
-    # CORS
+    # CORS (supports JSON array or comma-separated origins env var)
     CORS_ORIGINS: List[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:4173",
         "http://localhost:3000",
     ]
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def _parse_cors_origins(cls, value):
+        if isinstance(value, str):
+            v = value.strip()
+            if not v:
+                return []
+            if v.startswith("["):
+                import json
+                return json.loads(v)
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return value
 
     # Data retention (days, 0 = retain indefinitely)
     DEFAULT_RETENTION_DAYS: int = 0

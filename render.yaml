@@ -1,0 +1,46 @@
+services:
+  # FastAPI Backend (Free Web Service)
+  - type: web
+    name: datamend-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: STORAGE_BACKEND
+        value: local
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "50"
+      # Set CORS_ORIGINS in Render dashboard to your frontend URL, e.g.:
+      # https://datamend-web.onrender.com,https://your-app.vercel.app
+      - key: CORS_ORIGINS
+        value: "*"
+      # Optional: paste a free Neon PostgreSQL connection string for persistent DB
+      # - key: DATABASE_URL
+      #   sync: false
+
+  # React + Vite Frontend (Free Static Site — always on, zero sleep)
+  - type: web
+    name: datamend-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: datamend-api
+          property: host
